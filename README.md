@@ -164,5 +164,6 @@ Test coverage spans [`tests/api.ts`](tests/api.ts), [`tests/characters.ts`](test
 
 ## Documentation
 
+- **[How to Play](docs/HOW-TO-PLAY.pdf)** — 3-page illustrated player's manual covering controls, step-by-step level walkthrough, hidden World Tree discovery, all four characters, Four Trials combat scoring, tips, and endings.
 - **[Doctor Goon Quiz Solutions](docs/DOCTOR-GOON-QUIZ-SOLUTIONS.pdf)** — Complete 37-page technical reference containing all 32 Doctor Goon quiz questions, 96 sample answers (`BAD`, `AVERAGE`, and `GOOD` examples), scoring rubrics, accepted concepts and synonyms, and evaluation references.
 - **[Implementation Plan](TOUCHGRASS-PLAN.md)** — Original architecture design and scope notes.
