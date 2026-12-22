@@ -1,0 +1,305 @@
+.victoryEnding {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #0d2b25 0%, #050a0d 62%, #020306 100%);
+  color: #eefbf5;
+  overflow: hidden;
+  animation: endingEnter 0.9s ease-out;
+}
+.victoryEnding.stage-darkness_open,
+.victoryEnding.stage-darkness,
+.victoryEnding.stage-midlarp {
+  background: #020305;
+  transition: background 1.2s ease-in-out;
+}
+.endingTreeBackdrop {
+  position: absolute;
+  width: min(760px, 95vw);
+  max-height: 74dvh;
+  object-fit: contain;
+  opacity: 0.16;
+  filter: drop-shadow(0 0 36px rgba(0, 255, 136, 0.35));
+  pointer-events: none;
+  animation: treeDrift 18s ease-in-out infinite alternate;
+}
+.endingParticles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.endingParticles span {
+  position: absolute;
+  bottom: -12px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #4effa8;
+  box-shadow: 0 0 10px #00ff88;
+  opacity: 0;
+  animation: floatMote 6s linear infinite;
+}
+.restoreScene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: min(780px, 94vw);
+  text-align: center;
+  animation: restoreAwaken 1.1s ease-out;
+}
+.restoreTree {
+  width: min(560px, 88vw);
+  max-height: 48dvh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 28px rgba(0, 255, 136, 0.35));
+}
+.restoreLoki .loki {
+  width: 72px;
+  image-rendering: pixelated;
+  animation: loki 2s steps(8) infinite;
+}
+.restoreCaption h2 {
+  margin: 0 0 8px;
+  font: 400 clamp(16px, 2.6vw, 28px) "Press Start 2P", monospace;
+  color: #77ffbc;
+  text-shadow: 0 0 18px rgba(0, 255, 136, 0.4);
+}
+.restoreCaption p {
+  margin: 0;
+  font: 500 clamp(14px, 1.5vw, 18px) "Space Grotesk", sans-serif;
+  color: #d7efe4;
+}
+.messageStage {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  text-align: center;
+  padding: 16px;
+}
+.messageStage p {
+  margin: 0;
+  font: 500 clamp(20px, 2.7vw, 32px) "Space Grotesk", sans-serif;
+  line-height: 1.5;
+  color: #effaf4;
+  text-shadow: 0 0 24px rgba(0, 255, 136, 0.16);
+}
+.messageStage.fadeIn {
+  animation: msgIn 0.7s ease-out forwards;
+}
+.messageStage.fadeOut {
+  animation: msgOut 0.65s ease-in forwards;
+}
+.midlarpStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  text-align: center;
+  animation: midlarpIn 1.4s ease-out forwards;
+}
+.exitGameBtn {
+  padding: 12px 26px;
+  background: rgba(6, 15, 11, 0.9);
+  border: 2px solid #49c48a;
+  color: #dffef0;
+  font: 400 12px "Press Start 2P", monospace;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  animation: msgIn 0.8s ease-out forwards;
+}
+.exitGameBtn:hover,
+.exitGameBtn:focus-visible {
+  background: rgba(0, 255, 136, 0.16);
+  border-color: #77ffbc;
+  box-shadow: 0 0 22px rgba(0, 255, 136, 0.28);
+}
+.exitNotice {
+  margin: 0;
+  font: 500 16px "Space Grotesk", sans-serif;
+  color: #d6f7e6;
+  animation: msgIn 0.35s ease-out forwards;
+}
+.gameplanCard {
+  position: relative;
+  z-index: 2;
+  width: min(680px, 94vw);
+  background: rgba(7, 15, 20, 0.94);
+  border: 2px solid #359469;
+  box-shadow: 0 0 42px rgba(0, 255, 136, 0.16), 6px 8px #02050a;
+  padding: clamp(20px, 3.2vw, 32px);
+  text-align: left;
+  animation: restoreAwaken 0.8s ease-out;
+}
+.gameplanBadgeRow {
+  margin-bottom: 10px;
+}
+.gameplanBadge {
+  display: inline-block;
+  padding: 4px 10px;
+  font: 700 11px "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  border: 1px solid #49c48a;
+  color: #9effcd;
+  background: rgba(0, 255, 136, 0.12);
+}
+.badgeFallback {
+  border-color: #d5b15a;
+  color: #ffd87d;
+  background: rgba(213, 177, 90, 0.12);
+}
+.badgeSample {
+  border-color: #6b8089;
+  color: #cfe0dc;
+  background: rgba(110, 130, 138, 0.14);
+}
+.gameplanCard h2 {
+  margin: 0 0 16px;
+  font: 400 clamp(15px, 2vw, 22px) "Press Start 2P", monospace;
+  color: #77ffbc;
+}
+.gameplanList {
+  margin: 0 0 20px;
+}
+.gameplanList dt {
+  margin: 12px 0 4px;
+  font: 700 11px "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  color: #d5b15a;
+}
+.gameplanList dd {
+  margin: 0;
+  font: 500 14px/1.5 "Space Grotesk", sans-serif;
+  color: #eaf7f0;
+  overflow-wrap: anywhere;
+}
+.gameplanActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gameplanActions span {
+  padding: 5px 9px;
+  font: 500 12px "JetBrains Mono", monospace;
+  background: rgba(14, 34, 29, 0.85);
+  border: 1px solid #35755d;
+  color: #cef3e0;
+}
+.gameplanActions span.picked {
+  border-color: #00ff88;
+  background: rgba(0, 255, 136, 0.18);
+  color: #ffffff;
+}
+.gameplanNextStep {
+  padding: 12px 14px;
+  background: rgba(0, 255, 136, 0.1);
+  border-left: 3px solid #00ff88;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+.gameplanContinue {
+  padding: 11px 22px;
+  background: linear-gradient(110deg, #00ff88, #33cf90);
+  border: 0;
+  color: #04100c;
+  font: 700 15px "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
+.gameplanContinue:hover,
+.gameplanContinue:focus-visible {
+  filter: brightness(1.18);
+}
+@keyframes treeDrift {
+  from {
+    transform: scale(0.98) translateY(6px);
+  }
+  to {
+    transform: scale(1.04) translateY(-6px);
+  }
+}
+.midlarpStage h1 {
+  margin: 0;
+  font: 400 clamp(34px, 7vw, 84px) "Press Start 2P", monospace;
+  letter-spacing: 0.14em;
+  color: #f4fff9;
+  text-shadow:
+    0 0 24px rgba(0, 255, 136, 0.45),
+    0 0 60px rgba(0, 255, 136, 0.18);
+}
+@keyframes endingEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes restoreAwaken {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes floatMote {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(-95dvh);
+    opacity: 0;
+  }
+}
+@keyframes msgIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes msgOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes midlarpIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .victoryEnding *,
+  .victoryEnding {
+    animation: none !important;
+    transition: none !important;
+  }
+}

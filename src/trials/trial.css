@@ -1,0 +1,438 @@
+.trial {
+  background: radial-gradient(ellipse at center, #13253a, #050811 75%);
+  isolation: isolate;
+}
+.trialScene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(860px, 96vw);
+  min-height: calc(100dvh - 58px);
+  margin: 0 auto;
+  padding: 58px 10px 22px;
+}
+.trialHeader {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.hpCard {
+  background: #090e1ae6;
+  border: 2px solid #3c5470;
+  padding: 10px 12px;
+  box-shadow: 4px 4px #02050c;
+}
+.hpMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 13px "JetBrains Mono", monospace;
+  margin-bottom: 6px;
+}
+.playerHp .hpMeta strong {
+  color: #59e8ff;
+}
+.bossHp .hpMeta strong {
+  color: #6effaa;
+}
+.hpTrack {
+  height: 12px;
+  background: #141a29;
+  border: 1px solid #2b3a4f;
+  overflow: hidden;
+}
+.hpFill {
+  height: 100%;
+  transition: width 0.45s ease-out;
+}
+.playerHp .hpFill {
+  background: linear-gradient(90deg, #2794ff, #59e8ff);
+}
+.bossHp .hpFill {
+  background: linear-gradient(90deg, #17b86a, #77ffbc);
+}
+.roundBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #101728;
+  border: 2px solid #ffd15b;
+  padding: 8px 14px;
+  text-align: center;
+}
+.roundBadge span {
+  font: 400 12px "Press Start 2P", monospace;
+  color: #ffd15b;
+}
+.roundBadge small {
+  margin-top: 4px;
+  font: 700 11px "JetBrains Mono", monospace;
+  color: #b8c2c8;
+  letter-spacing: 0.08em;
+}
+.trialArena {
+  position: relative;
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  align-items: center;
+  width: 100%;
+  min-height: 165px;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(11, 22, 39, 0.72), rgba(7, 11, 20, 0.9));
+  border: 2px solid #2e485c;
+  overflow: hidden;
+}
+.combatant {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.bossSide .doom {
+  transform: scaleX(-1);
+  width: 112px;
+}
+.playerSide .portrait {
+  width: 120px;
+}
+.combatCenter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 10px;
+}
+.evalBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  border: 2px solid currentColor;
+  background: rgba(7, 11, 22, 0.92);
+  animation: popEval 0.3s ease-out;
+  z-index: 2;
+}
+.evalBanner strong {
+  font: 400 clamp(16px, 2.2vw, 22px) "Press Start 2P", monospace;
+}
+.evalBanner span {
+  font: 700 13px "JetBrains Mono", monospace;
+  color: #faf6ff;
+}
+.evalBanner em {
+  font-style: normal;
+  font: 700 13px "Space Grotesk", sans-serif;
+  color: #ffe49c;
+  letter-spacing: 0.06em;
+}
+.evalBanner small {
+  font-size: 12px;
+  color: #cfd8e3;
+}
+.evalBanner.bad {
+  color: #ff5b6e;
+}
+.evalBanner.average {
+  color: #ffd15b;
+}
+.evalBanner.good {
+  color: #59e8ff;
+}
+.evalBanner.excellent {
+  color: #00ff88;
+  box-shadow: 0 0 22px rgba(0, 255, 136, 0.35);
+}
+.dmgFloat {
+  position: absolute;
+  top: -8px;
+  font: 400 14px "Press Start 2P", monospace;
+  text-shadow: 0 2px #000;
+  animation: floatDmg 1.2s ease-out forwards;
+  z-index: 3;
+}
+.bossDmg {
+  color: #00ff88;
+}
+.playerDmg {
+  color: #ff5b6e;
+}
+.attackFx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.animating.tier-excellent .fx-shang {
+  background: radial-gradient(circle, rgba(255, 198, 72, 0.55), transparent 65%);
+  animation: strikeBeam 0.65s ease-out;
+}
+.animating.tier-excellent .fx-falcon {
+  background: linear-gradient(90deg, transparent, rgba(89, 232, 255, 0.65), transparent);
+  animation: strikeBeam 0.65s ease-out;
+}
+.animating.tier-excellent .fx-iron {
+  background: linear-gradient(90deg, rgba(255, 209, 91, 0.65), rgba(103, 235, 255, 0.75), transparent);
+  animation: strikeBeam 0.65s ease-out;
+}
+.animating.tier-excellent .fx-thor {
+  background: linear-gradient(125deg, rgba(191, 160, 255, 0.7), rgba(137, 205, 255, 0.75), transparent);
+  animation: strikeBeam 0.65s ease-out;
+}
+.animating.tier-excellent .attackFx {
+  animation-fill-mode: forwards;
+}
+.animating.tier-bad .trialArena,
+.animating.tier-bad .playerSide {
+  animation: hitShake 0.35s linear;
+}
+.goonPanel {
+  width: 100%;
+  background: #090e1af5;
+  border: 2px solid #497478;
+  padding: 16px 18px;
+  box-shadow: 5px 6px #020612;
+}
+.goonVoice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.goonVoice b {
+  color: #6effaa;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.goonVoice p {
+  margin: 0;
+  color: #d8e2ec;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.trialPrompt {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #0d1626;
+  border-left: 4px solid #ffd15b;
+  font: 700 clamp(14px, 1.5vw, 17px) "Space Grotesk", sans-serif;
+  color: #faf6ff;
+  line-height: 1.45;
+}
+.answerForm textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 82px;
+  padding: 10px 12px;
+  background: #060a14;
+  color: #faf6ff;
+  border: 2px solid #3f6079;
+  font: 500 14px "JetBrains Mono", monospace;
+  line-height: 1.45;
+}
+.answerForm textarea:focus {
+  outline: none;
+  border-color: #00ff88;
+}
+.answerActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.answerActions small {
+  color: #93a3b5;
+  font-size: 12px;
+}
+.trialOutcome {
+  padding-top: 6px;
+}
+.trialOutcome h3 {
+  margin: 0 0 8px;
+  font: 400 15px "Press Start 2P", monospace;
+}
+.victoryOutcome h3 {
+  color: #00ff88;
+}
+.defeatOutcome h3 {
+  color: #ff6b7b;
+}
+.trialOutcome p {
+  margin: 0 0 14px;
+  color: #dbe5f0;
+}
+.outcomeButtons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.trialScene.in-cinematic {
+  justify-content: center;
+}
+.bossCinematic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: min(760px, 94vw);
+  min-height: 440px;
+  padding: 32px 24px;
+  background: radial-gradient(circle at center, rgba(16, 46, 37, 0.88), rgba(4, 7, 13, 0.96) 72%);
+  border: 2px solid #2b6e56;
+  box-shadow: 0 0 60px rgba(0, 255, 136, 0.16), 6px 8px #02050c;
+  text-align: center;
+  animation: popEval 0.55s ease-out;
+  overflow: hidden;
+}
+.bossCinematic.step-darkness {
+  background: radial-gradient(circle at center, rgba(7, 22, 18, 0.94), #020306 72%);
+  border-color: #163329;
+}
+.bossCinematic.step-doomsday {
+  background: radial-gradient(circle at center, rgba(24, 14, 38, 0.94), rgba(3, 5, 10, 0.98) 70%);
+  border-color: #53ffaa;
+  box-shadow: 0 0 70px rgba(0, 255, 136, 0.25), 0 0 110px rgba(120, 60, 255, 0.18);
+}
+.cinematicAura {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 255, 136, 0.34) 0%, rgba(0, 255, 136, 0.08) 45%, transparent 72%);
+  filter: blur(8px);
+  pointer-events: none;
+  animation: auraPulse 2.4s ease-in-out infinite;
+}
+.bossCinematic.step-doomsday .cinematicAura {
+  background: radial-gradient(circle, rgba(0, 255, 136, 0.42) 0%, rgba(145, 75, 255, 0.18) 50%, transparent 74%);
+}
+.cinematicBossFigure {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 22px rgba(0, 255, 136, 0.42));
+}
+.bossCinematic.step-darkness .cinematicBossFigure {
+  opacity: 0.55;
+  filter: brightness(0.45) drop-shadow(0 0 20px rgba(0, 255, 136, 0.55));
+}
+.cinematicQuote {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+  background: rgba(6, 10, 18, 0.92);
+  border: 2px solid #458a6f;
+  padding: 20px 24px;
+  box-shadow: 4px 5px #02050c;
+  animation: popEval 0.4s ease-out;
+}
+.cinematicQuote.doomsdayQuote {
+  border-color: #6effaa;
+}
+.cinematicQuote small {
+  display: block;
+  margin-bottom: 10px;
+  font: 400 11px "Press Start 2P", monospace;
+  letter-spacing: 0.1em;
+  color: #6effaa;
+}
+.cinematicQuote blockquote {
+  margin: 0 0 16px;
+  font: 700 clamp(17px, 2.2vw, 24px) "Space Grotesk", sans-serif;
+  line-height: 1.45;
+  color: #f4fff9;
+  text-shadow: 0 0 18px rgba(0, 255, 136, 0.22);
+}
+.cinematicContinue {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid #4e9c7f;
+  color: #a9f5cf;
+  font: 700 12px "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.cinematicContinue:hover,
+.cinematicContinue:focus-visible {
+  border-color: #77ffbc;
+  color: #ffffff;
+  background: rgba(0, 255, 136, 0.12);
+}
+@keyframes auraPulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes popEval {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+@keyframes floatDmg {
+  0% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+@keyframes strikeBeam {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.2);
+  }
+}
+@keyframes hitShake {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+@media (max-width: 650px) {
+  .trialHeader {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .trialArena {
+    grid-template-columns: 90px 1fr 90px;
+  }
+  .answerActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trialScene *,
+  .hpFill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
