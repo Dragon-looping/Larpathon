@@ -1,0 +1,39 @@
+{
+  "name": "larpathon",
+  "version": "1.0.0",
+  "description": "Browser Minigame",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.ts",
+    "dev": "vite",
+    "build": "tsc && vite build && node scripts/offline.mjs",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dragon-looping/Larpathon.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Dragon-looping/Larpathon/issues"
+  },
+  "homepage": "https://github.com/Dragon-looping/Larpathon#readme",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
