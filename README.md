@@ -1,33 +1,168 @@
-# Touch Grass
+# TOUCH GRASS — THE WORLD TREE
 
-A single-player browser game for LARPATHON. Rescue three practical ideas from a chaotic desktop and use them to cross the Void with Doctor Goon.
+**Close 47 browser tabs, outsmart Doctor Goon, and restore the World Tree.**
 
-Doctor Goon presides over the desktop, judges advice and joins the final jump. Doctor Goon uses the same animated artwork from `artwork/doom.png` throughout. Choose Shaun, SON, Howard Potts or Odinson before the desktop opens. Each has a distinct sprite, selection animation, running cycle, jump and landing. Doctor Goon reacts to each developer when tabs multiply, when they take the bait and when they hesitate, fall or land in the Void. Stats are jokes and do not change the platform physics. The starfield and floating ledges come from `artwork/void.html`. After the shared leap, Loki meets you at the World Tree. Help Doctor Goon take the heart to trigger defeat, or refuse and wait through a 2.2-second blackout to save the tree. Both endings include a replay button and an assessment calculated locally from tab closures, headline clicks, incorrect choices, the first rescued action, idle simulation time, jumps and falls. The longest pause excludes time spent in the pause menu. Reduced motion skips the slow motion, camera zoom and particle bursts.
+Play the live build: **[pleasetouchgrass.app](https://pleasetouchgrass.app)**
 
-## Quick start
+![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-646cff?style=flat-square&logo=vite&logoColor=white)
+![HTML5 Canvas](https://img.shields.io/badge/HTML5-Canvas-e34f26?style=flat-square&logo=html5&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini-Personalisation-00c875?style=flat-square)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
-Use Node 24 and npm. Run `npm ci` and `npm run dev`. Open the local URL Vite prints. Choose **Play sample** to start without any external service.
+---
 
-Run `npm test` for deterministic physics and content tests. Run `npm run build` for type checking, the Vite production build, and a portable file at `dist/TOUCHGRASS.html`. Open that file directly in Chrome for the offline sample. Use `npm run preview` to serve the production build locally with the API.
+## Overview
 
-## Controls
+**TOUCH GRASS — THE WORLD TREE** is a browser-based narrative platformer and boss-battle game built with React, TypeScript, Vite, HTML5 Canvas, and Web Audio.
 
-- Select a developer by clicking a portrait, using the arrows or pressing 1–4. Confirm with Enter or the Choose button. Escape returns to the goal. The last confirmed developer is saved locally when browser storage is available.
+Doctor Goon is stealing everyone's focus while humanity stays glued to 47 open browser tabs. Pick one of four developer archetypes, clear your tab chaos, uncover a hidden path beneath the starting platform, confront your procrastination at the World Tree, and defeat Doctor Goon in **The Four Trials** — or betray Loki for the alternate ending.
 
-- Drag windows by their title bars or use the minus buttons. Closing a tab creates two. Find Launch near the middle.
-- Click, drag to Doctor Goon, or press 1–6 to save actionable cards. The selection order sets the route.
-- Move with A/D or the arrows. Jump near each edge with Space, W or Up. Escape pauses and resumes. Touch controls appear on coarse pointers.
-- On the last ledge, jump with Doctor Goon and keep moving right. At the World Tree, click a choice or use Tab and Enter. Use the circular arrow in the top bar to restart.
+| Doctor Goon & the Void Platforms | The World Tree Sanctuary |
+| :---: | :---: |
+| ![Doctor Goon and floating emerald-lit Void platforms](artwork/TOUCHGRASS.png) | ![The World Tree lit by northern lights](artwork/world-tree.png) |
+| *Void platforming & Doctor Goon encounter artwork (`artwork/TOUCHGRASS.png`)* | *The World Tree restoration & decision scene (`artwork/world-tree.png`)* |
 
-## Optional personalisation
+---
 
-Set `GEMINI_API_KEY_1` (and optional failover keys `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, or `GEMINI_API_KEY`) in an untracked `.env.local` file and restart Vite. The optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Never prefix any key with `VITE_`. For deployment use a host that runs the Node function in `api/run.ts` alongside the Vite build, such as Vercel. Set the keys in the hosting environment before sharing publicly.
+## Gameplay Flow
 
-For distributed rate limiting across Vercel serverless instances, configure an Upstash Redis REST integration and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or Vercel Redis aliases `KV_REST_API_URL` and `KV_REST_API_TOKEN`), plus optional `RATE_LIMIT_MAX` (default `10`), `RATE_LIMIT_WINDOW_SEC` (default `60`), and `RATE_LIMIT_SALT`. Without external Redis env vars, `api/run.ts` falls back to a per-instance in-memory limiter (which only protects warm single instances, not cross-instance traffic).
+1. **Goal Onboarding & Mode Selection:** Enter something you have been putting off (`START MY PERSONAL JOURNEY`) to generate tailored distractions, doubts, actions, and dialogue via Gemini, or launch directly with built-in content (`PLAY SAMPLE RUN`).
+2. **Developer Selection:** Pick one of four developers (`1`–`4`, arrow keys, or click).
+3. **Level 1 — 47 Tabs & Hidden Discovery:** Minimise all browser windows to reveal `LAUNCH` hidden behind Doctor Goon's seal, traverse forward across the sky platforms to the sealed bridge, turn back to the starting platform, and drop through the hidden passage beneath it to uncover the World Tree.
+4. **The World Tree Decision:** Confront your procrastination doubts and choose a practical anchor action.
+   - **Help Doctor Goon take the heart** → Betrayal ending with gameplay summary and **Your Personal Gameplan**.
+   - **Refuse and protect Loki** → Enter **Doctor Goon: The Four Trials**.
+5. **Doctor Goon: The Four Trials:** Fight a 4-round typed-answer boss battle scored deterministically (`0–100`) on concept coverage, synonyms, reasoning, and misconceptions (`BAD`, `AVERAGE`, `GOOD`, `EXCELLENT`) across progressive difficulties (`EASY` → `FINAL CHALLENGE`).
+6. **Victory Finale:** Defeat Doctor Goon (`"TOUCH GRASS."`), restore the World Tree (`THE WORLD TREE LIVES.`), view the 9-step narrative conclusion, review **Your Personal Gameplan**, and reach the `MIDLARP` finale screen. Losing triggers Doctor Goon's defeat screen with a clean full-game restart.
 
-One POST to `/api/run` sends the goal for copy generation. The game uses the sample if the keys are absent, the response is invalid, the request times out, or the player launches before the response arrives. The recap identifies which content was used. The offline edition and Play sample skip the request entirely.
+---
 
-## Project map
+## Playable Characters
 
-The scene flow lives in `src/Game.tsx`. The fixed-step simulation lives in `src/physics.ts`, with Canvas rendering and input in `src/Void.tsx`. See `src/doom.ts` for the ten companion poses, `src/player.ts` for the player sprite, and `src/content.ts` for the content contract. The design and original time budget are in [the implementation plan](TOUCHGRASS-PLAN.md).
+| Character | Archetype | Signature Movement & Trial Focus |
+|---|---|---|
+| **Shaun** | The DSA Warrior | Spinning jumps, golden ring landings, and **Golden Algorithm Strike**; DSA & coding interview trials |
+| **SON** | The LARP Legend | Wing-assisted jumps, wind bursts, and **Aerial Wind Attack**; frontend, CSS, UI/UX & deployment trials |
+| **Howard Potts** | The Billionaire Developer | Jet-powered aerial movement, repulsor landings, and **Repulsor Blast**; AI, APIs, cloud & full-stack trials |
+| **Odinson** | The Average Developer | Heavy strides, lightning landings, and **Lightning Hammer Strike**; debugging & fundamentals trials |
 
+---
+
+## Key Features
+
+- **Custom Canvas Physics & Sprites:** Fixed-step platforming simulation with jump buffering, ledge grace frames, custom pixel-art animations, and `prefers-reduced-motion` support.
+- **Deterministic Four Trials Combat Engine:** Local weighted-rubric scoring engine (`src/trials/evaluator.ts`) with keyword-stuffing protection, negation handling, 32 authored character-specific questions (8 per fighter, 4 drawn per run without repetition), Player HP (`100`), and Boss HP (`250`).
+- **Gemini AI Personalisation with Safe Fallback:** Asynchronous server-side personalisation via `POST /api/run` with zero frontend API key exposure, multi-key failover, strict JSON validation, rate limiting, and seamless fallback to built-in sample content.
+- **Portable Offline Edition:** `npm run build` packages a standalone single-file HTML build (`dist/TOUCHGRASS.html`) that runs completely offline from `file://` using built-in sample content.
+
+---
+
+## Gemini AI Integration & Fallback
+
+When starting a personalised run online, the browser sends `{ goal }` to `POST /api/run` ([`api/run.ts`](api/run.ts)) while proceeding immediately to character selection without blocking gameplay:
+
+- **Where AI Content Appears:** Tailored distraction headline (`browser_8`), procrastination doubts and practical actions in Level 1 and at the World Tree, Doctor Goon's personalised remarks (`data.lines`), and the concrete next-24-hours step inside **Your Personal Gameplan** at the end of a run.
+- **Independent Combat Scoring:** Gemini never scores Four Trials answers or modifies platform physics or HP math; boss combat remains 100% deterministic and offline-safe.
+- **Multi-Key Failover & Hardening:** `api/run.ts` reads server-side keys sequentially (`GEMINI_API_KEY_1` → `GEMINI_API_KEY_2` → `GEMINI_API_KEY_3` → `GEMINI_API_KEY`), validates JSON against the shared schema ([`api/_content.mjs`](api/_content.mjs)), enforces a `2048`-byte body limit, `2` s stream read timeout, `8.5` s failover budget, and Upstash Redis / in-memory rate limiting.
+- **Sample & Fallback Modes:** Selecting **PLAY SAMPLE RUN**, running offline (`dist/TOUCHGRASS.html`), or encountering an API timeout/error automatically runs with built-in sample data and labels the recap accordingly.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript 5.9, Vite 7, HTML5 Canvas, CSS3 animations, Web Audio API
+- **Serverless API:** Node.js HTTP function (`api/run.ts`) targeting Vercel + Gemini REST API (`gemini-3.5-flash-lite` default)
+- **Rate Limiting (Optional Production Store):** Upstash Redis REST API (with bounded per-instance memory fallback in local development)
+- **Testing:** Built-in Node.js test runner (`node --experimental-strip-types --test`)
+
+---
+
+## Local Setup & Commands
+
+**Prerequisites:** Node.js 24+ and npm.
+
+```bash
+npm ci
+```
+
+Create an untracked `.env.local` file in the project root to test Gemini personalisation locally (optional — **PLAY SAMPLE RUN** works without any keys):
+
+```env
+GEMINI_API_KEY_1=your_primary_key
+GEMINI_API_KEY_2=optional_backup_key
+GEMINI_API_KEY_3=optional_third_key
+# Optional overrides
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+### Commands
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server with local `/api/run` middleware |
+| `npm test` | Run all automated unit and integration tests (`tests/*.ts`) |
+| `npx tsc --noEmit` | Run strict TypeScript type-checking |
+| `npm run build` | Type-check, build production assets to `dist/`, and generate offline `dist/TOUCHGRASS.html` |
+| `npm run preview` | Preview the production `dist/` build locally with `/api/run` |
+
+---
+
+## Environment Variables (Vercel Deployment)
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY_1` | Yes (for AI) | Primary Gemini API key (keep server-side only; never prefix with `VITE_`) |
+| `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY` | Optional | Sequential failover Gemini keys |
+| `GEMINI_MODEL` | Optional | Gemini model ID (defaults to `gemini-3.5-flash-lite`) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Recommended | Upstash Redis REST credentials for distributed rate limiting across Vercel instances (also accepts `KV_REST_API_URL` / `KV_REST_API_TOKEN`) |
+| `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SEC`, `RATE_LIMIT_SALT` | Optional | Rate-limit tuning (defaults: `10` requests per `60` s) |
+
+*Without Redis environment variables, `/api/run` falls back to an in-memory per-instance limiter suited for local development only.*
+
+---
+
+## Project Structure
+
+```text
+├── api/
+│   ├── run.ts                  # Vercel Node function: Gemini failover, validation & rate limiting
+│   ├── _content.mjs            # Shared runtime Content schema & validator
+│   └── _content.d.mts          # TypeScript declarations for _content.mjs
+├── artwork/                    # Pixel sprites and scene illustrations
+├── docs/
+│   └── DOCTOR-GOON-QUIZ-SOLUTIONS.pdf
+├── scripts/
+│   └── offline.mjs             # Single-file offline HTML bundler (dist/TOUCHGRASS.html)
+├── src/
+│   ├── tabs/                   # Level 1 hidden-launch & World Tree discovery mechanics
+│   ├── trials/                 # Four Trials question banks, evaluator, battle UI & MIDLARP ending
+│   ├── Game.tsx                # Core state machine, onboarding, 47 Tabs & betrayal report
+│   ├── Select.tsx              # Developer roster selection & portraits
+│   ├── WorldTree.tsx           # World Tree doubts, practical actions & choice encounter
+│   ├── Void.tsx & physics.ts   # Void platforming simulation & renderer
+│   └── roster.ts, taunts.ts    # Official character metadata & taunts
+└── tests/                      # Deterministic, character, physics, discovery, trials & API tests
+```
+
+---
+
+## Testing
+
+Run the full automated suite, type check, and production/offline build:
+
+```bash
+npm test
+npx tsc --noEmit
+npm run build
+```
+
+Test coverage spans [`tests/api.ts`](tests/api.ts), [`tests/characters.ts`](tests/characters.ts), [`tests/core.ts`](tests/core.ts), [`tests/physics.ts`](tests/physics.ts), [`tests/tabs.ts`](tests/tabs.ts), and [`tests/trials.ts`](tests/trials.ts) (API failover, rate limiting, oversized payloads, Vercel ESM compilation, character names/animations, platform physics, Level 1 discovery progression, and Four Trials deterministic evaluation).
+
+---
+
+## Documentation
+
+- **[Doctor Goon Quiz Solutions](docs/DOCTOR-GOON-QUIZ-SOLUTIONS.pdf)** — Complete 37-page technical reference containing all 32 Doctor Goon quiz questions, 96 sample answers (`BAD`, `AVERAGE`, and `GOOD` examples), scoring rubrics, accepted concepts and synonyms, and evaluation references.
+- **[Implementation Plan](TOUCHGRASS-PLAN.md)** — Original architecture design and scope notes.
