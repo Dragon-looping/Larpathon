@@ -1,0 +1,289 @@
+@import "@fontsource/press-start-2p/latin-400.css";
+main.select {
+  background: radial-gradient(
+    ellipse at 50% 36%,
+    #302357 0%,
+    #100f27 60%,
+    #060714
+  );
+  padding: 68px 16px 22px;
+}
+.roster {
+  width: min(940px, 100%);
+  min-width: 0;
+  --edge: #564b81;
+}
+.roster h1 {
+  font: 400 clamp(16px, 2.3vw, 32px)/1.45 "Press Start 2P";
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  color: #fffcdf;
+  text-shadow:
+    0 4px #854397,
+    0 7px #08091e;
+  margin-bottom: 24px;
+}
+.duel {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  background: #0c0c20;
+  box-shadow: 0 5px #070815;
+  border: 2px solid var(--edge);
+}
+.arena {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    color-mix(in srgb, var(--accent) 22%, #13102b),
+    #0c0c20 74%
+  );
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-bottom: 42px;
+}
+.floor {
+  position: absolute;
+  inset: 52% -50% 0;
+  transform: perspective(100px) rotateX(56deg);
+  background:
+    linear-gradient(#846fc17a 1px, transparent 1px),
+    linear-gradient(90deg, #846fc17a 1px, transparent 1px);
+  background-size: 26px 14px;
+  mask-image: linear-gradient(transparent, #000);
+  z-index: -1;
+}
+.portrait {
+  image-rendering: pixelated;
+  display: block;
+  object-fit: contain;
+}
+.arena .portrait {
+  width: min(100%, 370px);
+  height: clamp(208px, 35vh, 318px);
+  filter: drop-shadow(0 4px 0 #0e0a1d);
+}
+.hud {
+  position: absolute;
+  top: 7%;
+  right: 6%;
+  color: #fff4ad;
+  text-shadow: 0 0 9px #ffd000;
+  font-weight: bold;
+  border: 1px solid var(--accent);
+  background: #251b17;
+  padding: 3px 9px;
+}
+.arena blockquote {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  margin: 0;
+  background: #111029e8;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 12px 18px;
+  color: white;
+}
+.dossier {
+  padding: clamp(18px, 2.6vw, 36px);
+  align-self: center;
+}
+.dossier h2 {
+  font: 700 clamp(34px, 4vw, 56px)/1 "Space Grotesk";
+  text-transform: uppercase;
+  letter-spacing: -0.06em;
+}
+.dossier h3 {
+  font: 400 clamp(10px, 1vw, 13px)/1.6 "Press Start 2P";
+  color: var(--accent);
+  text-transform: uppercase;
+  margin: 9px 0;
+}
+.dossier p {
+  font-size: 14px;
+  color: #d5d1e7;
+  line-height: 1.45;
+  min-height: 4.35em;
+  margin: 10px 0 16px;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 15ch 1fr 11ch;
+  align-items: center;
+  font-size: 14px;
+  gap: 8px;
+  margin-top: 10px;
+}
+.track {
+  background: #2b2743;
+  height: 12px;
+  mask-image: repeating-linear-gradient(90deg, black 0 8%, transparent 8% 10%);
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  animation: charge 0.38s ease-out;
+  transform-origin: left;
+}
+@keyframes charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+.stat b {
+  color: var(--accent);
+  text-align: right;
+  white-space: nowrap;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.lineup button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #181632;
+  border: 2px solid var(--edge);
+  padding: 8px 10px;
+  min-height: 90px;
+  font: 700 18px "Space Grotesk";
+  box-shadow: 0 4px #09081a;
+}
+.lineup button:hover {
+  background: #2e2952;
+}
+.lineup button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, #100e28);
+  color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.lineup small {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 5px;
+  font: 11px "JetBrains Mono";
+}
+.lineup button[aria-pressed="true"] small {
+  background: var(--accent);
+  color: #0d1025;
+}
+.lineup canvas {
+  width: 40%;
+  height: 70px;
+}
+.lock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lock span {
+  font-size: 12px;
+  color: #b4acdc;
+}
+.lock .primary {
+  flex: none;
+  background: var(--accent);
+  min-width: 224px;
+}
+header .selected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+header .portrait {
+  height: 35px;
+  width: 42px;
+}
+@media (max-width: 780px) {
+  main.select {
+    padding: 62px 10px 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roster h1 {
+    font-size: clamp(12px, 3.7vw, 20px);
+    margin-bottom: 14px;
+  }
+  .duel {
+    grid-template-columns: 1fr;
+  }
+  .arena {
+    padding-bottom: 40px;
+  }
+  .arena .portrait {
+    height: clamp(135px, 22vh, 190px);
+  }
+  .arena blockquote {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .dossier {
+    padding: 12px 16px;
+  }
+  .dossier h2 {
+    font-size: 27px;
+  }
+  .dossier h3 {
+    font-size: 10px;
+    margin: 4px 0;
+  }
+  .dossier p {
+    font-size: 12px;
+    min-height: 0;
+    margin: 7px 0;
+  }
+  .stat {
+    font-size: 11px;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .lineup {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .lineup button {
+    flex-direction: column;
+    font-size: 13px;
+    padding: 6px 0;
+    min-height: 76px;
+  }
+  .lineup canvas {
+    width: 100%;
+    height: 49px;
+  }
+  .lineup small {
+    font-size: 9px;
+    padding: 1px 2px;
+  }
+  .lock span,
+  header .selected span {
+    display: none;
+  }
+  .lock .primary {
+    min-width: 0;
+    font-size: 15px;
+    padding: 12px;
+  }
+  header .selected {
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track i {
+    animation: none;
+  }
+}
