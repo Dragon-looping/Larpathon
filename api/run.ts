@@ -1,9 +1,23 @@
+import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { valid, sample, type Content } from "../src/content.ts";
+import { valid, sample, type Content } from "./_content.mjs";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_TOTAL_BUDGET_MS = 8500;
+export const MAX_BODY_BYTES = 2048;
+export const DEFAULT_BODY_TIMEOUT_MS = 2000;
+export const DEFAULT_RATE_LIMIT_MAX = 10;
+export const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
+const DEFAULT_REDIS_TIMEOUT_MS = 1000;
+const MAX_MEMORY_RATE_ENTRIES = 2000;
 const RETRYABLE_STATUSES = new Set([401, 403, 408, 429, 500, 502, 503, 504]);
+
+export interface RateLimitEntry {
+  count: number;
+  resetAt: number;
+}
+
+const sharedMemoryRateLimits = new Map<string, RateLimitEntry>();
 
 export function getGeminiKeys(
   env: Record<string, string | undefined> = process.env,
@@ -175,6 +189,263 @@ export interface RunDependencies {
   env?: Record<string, string | undefined>;
   fetchImpl?: typeof fetch;
   totalBudgetMs?: number;
+  bodyTimeoutMs?: number;
+  rateLimitStore?: Map<string, RateLimitEntry>;
+  rateLimitMax?: number;
+  rateLimitWindowSec?: number;
+  now?: () => number;
+}
+
+function parsePositiveInt(
+  raw: string | undefined,
+  fallback: number,
+  maxAllowed = 100_000,
+): number {
+  if (!raw) return fallback;
+  const n = Number(raw.trim());
+  if (!Number.isInteger(n) || n < 1 || n > maxAllowed) return fallback;
+  return n;
+}
+
+function headerFirstValue(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.length > 0) return value[0];
+  return undefined;
+}
+
+export function getClientRateLimitKey(
+  req: IncomingMessage,
+  salt = "touchgrass-run",
+): string {
+  const vercelIp = headerFirstValue(req.headers["x-vercel-forwarded-for"]);
+  const realIp = headerFirstValue(req.headers["x-real-ip"]);
+  const forwarded = headerFirstValue(req.headers["x-forwarded-for"]);
+  const candidate = (vercelIp || realIp || forwarded || "")
+    .split(",")[0]
+    ?.trim();
+  const rawIp = candidate || req.socket?.remoteAddress || "unknown";
+  return (
+    "rl:" +
+    createHash("sha256").update(`${salt}:${rawIp}`).digest("hex").slice(0, 32)
+  );
+}
+
+export function checkMemoryRateLimit(
+  store: Map<string, RateLimitEntry>,
+  key: string,
+  maxRequests: number,
+  windowSec: number,
+  nowMs: number,
+): { allowed: boolean; retryAfterSec: number } {
+  const existing = store.get(key);
+  if (!existing || nowMs >= existing.resetAt) {
+    if (store.size >= MAX_MEMORY_RATE_ENTRIES) {
+      for (const [k, entry] of store) {
+        if (nowMs >= entry.resetAt) store.delete(k);
+      }
+      if (store.size >= MAX_MEMORY_RATE_ENTRIES) {
+        const oldest = store.keys().next().value;
+        if (oldest !== undefined) store.delete(oldest);
+      }
+    }
+    store.set(key, { count: 1, resetAt: nowMs + windowSec * 1000 });
+    return { allowed: true, retryAfterSec: windowSec };
+  }
+
+  existing.count += 1;
+  const retryAfterSec = Math.max(
+    1,
+    Math.ceil((existing.resetAt - nowMs) / 1000),
+  );
+  if (existing.count > maxRequests) {
+    return { allowed: false, retryAfterSec };
+  }
+  return { allowed: true, retryAfterSec };
+}
+
+export async function checkRateLimit(
+  req: IncomingMessage,
+  env: Record<string, string | undefined>,
+  deps: RunDependencies,
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const maxRequests =
+    deps.rateLimitMax ??
+    parsePositiveInt(env.RATE_LIMIT_MAX, DEFAULT_RATE_LIMIT_MAX, 10_000);
+  const windowSec =
+    deps.rateLimitWindowSec ??
+    parsePositiveInt(
+      env.RATE_LIMIT_WINDOW_SEC,
+      DEFAULT_RATE_LIMIT_WINDOW_SEC,
+      86_400,
+    );
+  const nowMs = (deps.now ?? Date.now)();
+  const store = deps.rateLimitStore ?? sharedMemoryRateLimits;
+  const key = getClientRateLimitKey(req, env.RATE_LIMIT_SALT || "touchgrass-run");
+
+  const redisUrl = (
+    env.UPSTASH_REDIS_REST_URL ||
+    env.KV_REST_API_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const redisToken = (
+    env.UPSTASH_REDIS_REST_TOKEN ||
+    env.KV_REST_API_TOKEN ||
+    ""
+  ).trim();
+
+  if (redisUrl && redisToken) {
+    const fetchImpl = deps.fetchImpl ?? fetch;
+    try {
+      const response = await fetchImpl(`${redisUrl}/pipeline`, {
+        method: "POST",
+        signal: AbortSignal.timeout(DEFAULT_REDIS_TIMEOUT_MS),
+        headers: {
+          Authorization: `Bearer ${redisToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          ["INCR", key],
+          ["EXPIRE", key, windowSec, "NX"],
+          ["TTL", key],
+        ]),
+      });
+
+      if (response.ok) {
+        const results = (await response.json()) as Array<{ result?: unknown }>;
+        const count = results?.[0]?.result;
+        const ttl = results?.[2]?.result;
+        if (typeof count === "number" && Number.isFinite(count)) {
+          const retryAfterSec =
+            typeof ttl === "number" && ttl > 0 ? Math.ceil(ttl) : windowSec;
+          return {
+            allowed: count <= maxRequests,
+            retryAfterSec,
+          };
+        }
+      }
+    } catch {
+      // Fall back to warm-instance memory limiter if external store is unreachable.
+    }
+  }
+
+  return checkMemoryRateLimit(store, key, maxRequests, windowSec, nowMs);
+}
+
+type BodyReadResult =
+  | { ok: true; data: unknown }
+  | { ok: false; status: 400 | 408 | 413 };
+
+function readStreamBody(
+  req: IncomingMessage,
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<BodyReadResult> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    const finish = (result: BodyReadResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      req.off?.("data", onData);
+      req.off?.("end", onEnd);
+      req.off?.("error", onError);
+      req.off?.("aborted", onAborted);
+      resolve(result);
+    };
+
+    const onData = (chunk: Buffer | string) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, "utf8");
+      totalBytes += buf.byteLength;
+      if (totalBytes > maxBytes) {
+        req.destroy?.();
+        finish({ ok: false, status: 413 });
+        return;
+      }
+      chunks.push(buf);
+    };
+
+    const onEnd = () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        const parsed: unknown = JSON.parse(raw);
+        finish({ ok: true, data: parsed });
+      } catch {
+        finish({ ok: false, status: 400 });
+      }
+    };
+
+    const onError = () => finish({ ok: false, status: 400 });
+    const onAborted = () => finish({ ok: false, status: 400 });
+
+    const timer = setTimeout(() => {
+      req.destroy?.();
+      finish({ ok: false, status: 408 });
+    }, timeoutMs);
+
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", onError);
+    req.on("aborted", onAborted);
+  });
+}
+
+async function readJsonBody(
+  req: IncomingMessage & { body?: unknown },
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<BodyReadResult> {
+  const contentLengthRaw = headerFirstValue(req.headers["content-length"]);
+  if (contentLengthRaw !== undefined) {
+    const declared = Number(contentLengthRaw);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      return { ok: false, status: 413 };
+    }
+  }
+
+  if (req.body !== undefined) {
+    const pre = req.body;
+    if (typeof pre === "string") {
+      if (Buffer.byteLength(pre, "utf8") > maxBytes) {
+        return { ok: false, status: 413 };
+      }
+      try {
+        return { ok: true, data: JSON.parse(pre) };
+      } catch {
+        return { ok: false, status: 400 };
+      }
+    }
+    if (Buffer.isBuffer(pre)) {
+      if (pre.byteLength > maxBytes) {
+        return { ok: false, status: 413 };
+      }
+      try {
+        return { ok: true, data: JSON.parse(pre.toString("utf8")) };
+      } catch {
+        return { ok: false, status: 400 };
+      }
+    }
+    if (typeof pre === "object" && pre !== null && !Array.isArray(pre)) {
+      try {
+        const serialized = JSON.stringify(pre);
+        if (Buffer.byteLength(serialized, "utf8") > maxBytes) {
+          return { ok: false, status: 413 };
+        }
+        return { ok: true, data: pre };
+      } catch {
+        return { ok: false, status: 400 };
+      }
+    }
+    return { ok: false, status: 400 };
+  }
+
+  return readStreamBody(req, maxBytes, timeoutMs);
 }
 
 export default async function run(
@@ -183,40 +454,51 @@ export default async function run(
   deps: RunDependencies = {},
 ) {
   res.setHeader("Cache-Control", "no-store");
-  const fail = (code: number) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  const fail = (code: number, retryAfterSec?: number) => {
+    if (retryAfterSec !== undefined) {
+      res.setHeader("Retry-After", String(retryAfterSec));
+    }
     res.statusCode = code;
     res.end();
   };
 
+  const contentType = headerFirstValue(req.headers["content-type"]) ?? "";
+  if (req.method !== "POST" || !/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    return fail(400);
+  }
+
+  const env = deps.env ?? process.env;
+  const limit = await checkRateLimit(req, env, deps);
+  if (!limit.allowed) {
+    return fail(429, limit.retryAfterSec);
+  }
+
+  const parsed = await readJsonBody(
+    req,
+    MAX_BODY_BYTES,
+    deps.bodyTimeoutMs ?? DEFAULT_BODY_TIMEOUT_MS,
+  );
+  if (!parsed.ok) {
+    return fail(parsed.status);
+  }
+
   if (
-    req.method !== "POST" ||
-    !req.headers["content-type"]?.startsWith("application/json")
+    !parsed.data ||
+    typeof parsed.data !== "object" ||
+    Array.isArray(parsed.data)
   ) {
     return fail(400);
   }
 
-  let goal: unknown;
-  try {
-    let body = req.body;
-    if (!body) {
-      let raw = "";
-      for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > 2048) return fail(413);
-      }
-      body = JSON.parse(raw);
-    }
-    goal = (body as { goal?: unknown })?.goal;
-  } catch {
-    return fail(400);
-  }
+  const goal = (parsed.data as { goal?: unknown }).goal;
 
   // Reject invalid goals before looking up or rotating API keys.
   if (typeof goal !== "string" || !goal.trim() || goal.length > 120) {
     return fail(400);
   }
 
-  const env = deps.env ?? process.env;
   const keys = getGeminiKeys(env);
   if (!keys.length) return fail(503);
 

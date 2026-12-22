@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
+import ts from "typescript";
 import run, {
   buildGeminiBody,
   getGeminiKeys,
@@ -352,4 +365,237 @@ test("AI personalisation flows visibly into Game, WorldTree, and VictoryEnding",
   const body = JSON.parse(buildGeminiBody("Learning Python", "gemini-3.5-flash-lite"));
   assert.ok(body.contents[0].parts[0].text.includes("Learning Python"));
   assert.equal(body.generationConfig.responseMimeType, "application/json");
+});
+
+test("POST /api/run returns 200 with security headers and hides sensitive data on success", async () => {
+  const { req, res, getStatus, getBody, getHeaders } = makeMockReqRes({
+    goal: "Learn Python",
+  });
+  req.headers["x-vercel-forwarded-for"] = "203.0.113.10";
+  const store = new Map();
+
+  await run(req, res, {
+    env: { GEMINI_API_KEY_1: "super-secret-gemini-key" },
+    rateLimitStore: store,
+    fetchImpl: async () => geminiOk(),
+  });
+
+  assert.equal(getStatus(), 200);
+  assert.equal(getHeaders().get("cache-control"), "no-store");
+  assert.equal(getHeaders().get("x-content-type-options"), "nosniff");
+  assert.equal(getHeaders().get("content-type"), "application/json");
+  assert.ok(valid(JSON.parse(getBody())));
+  assert.ok(!getBody().includes("super-secret-gemini-key"));
+});
+
+test("in-memory fallback rate limiter blocks repeated abuse with 429 and resets after window", async () => {
+  let nowMs = 1_000_000;
+  let geminiCalls = 0;
+  const store = new Map();
+  const fetchImpl: typeof fetch = async () => {
+    geminiCalls++;
+    return geminiOk();
+  };
+
+  for (let i = 0; i < 3; i++) {
+    const { req, res, getStatus, getHeaders } = makeMockReqRes({
+      goal: "Ship feature",
+    });
+    req.headers["x-real-ip"] = "198.51.100.77";
+    await run(req, res, {
+      env: { GEMINI_API_KEY_1: "k1" },
+      fetchImpl,
+      rateLimitStore: store,
+      rateLimitMax: 2,
+      rateLimitWindowSec: 60,
+      now: () => nowMs,
+    });
+    if (i < 2) {
+      assert.equal(getStatus(), 200);
+    } else {
+      assert.equal(getStatus(), 429);
+      assert.ok(Number(getHeaders().get("retry-after")) >= 1);
+    }
+  }
+  assert.equal(geminiCalls, 2);
+
+  nowMs += 61_000;
+  const { req, res, getStatus } = makeMockReqRes({ goal: "Ship feature" });
+  req.headers["x-real-ip"] = "198.51.100.77";
+  await run(req, res, {
+    env: { GEMINI_API_KEY_1: "k1" },
+    fetchImpl,
+    rateLimitStore: store,
+    rateLimitMax: 2,
+    rateLimitWindowSec: 60,
+    now: () => nowMs,
+  });
+  assert.equal(getStatus(), 200);
+});
+
+test("distributed Upstash Redis rate limiter enforces limit across instances without calling Gemini", async () => {
+  let redisCount = 0;
+  let geminiCalls = 0;
+  const seenAuth: string[] = [];
+
+  const fetchImpl: typeof fetch = async (url, init) => {
+    const target = String(url);
+    if (target.includes("redis.example.com/pipeline")) {
+      const headers = init?.headers as Record<string, string>;
+      seenAuth.push(headers.Authorization);
+      redisCount += 1;
+      return new Response(
+        JSON.stringify([{ result: redisCount }, { result: 1 }, { result: 45 }]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    geminiCalls++;
+    return geminiOk();
+  };
+
+  for (let i = 0; i < 3; i++) {
+    const { req, res, getStatus, getBody, getHeaders } = makeMockReqRes({
+      goal: "Build startup",
+    });
+    req.headers["x-vercel-forwarded-for"] = "192.0.2.55";
+    await run(req, res, {
+      env: {
+        GEMINI_API_KEY_1: "k1",
+        UPSTASH_REDIS_REST_URL: "https://redis.example.com",
+        UPSTASH_REDIS_REST_TOKEN: "redis-secret-token",
+        RATE_LIMIT_MAX: "2",
+        RATE_LIMIT_WINDOW_SEC: "60",
+      },
+      fetchImpl,
+      rateLimitStore: new Map(),
+    });
+    if (i < 2) {
+      assert.equal(getStatus(), 200);
+    } else {
+      assert.equal(getStatus(), 429);
+      assert.equal(getHeaders().get("retry-after"), "45");
+      assert.equal(getBody(), "");
+      assert.ok(!getBody().includes("redis-secret-token"));
+    }
+  }
+  assert.equal(geminiCalls, 2);
+  assert.equal(seenAuth.length, 3);
+  assert.ok(seenAuth.every((a) => a === "Bearer redis-secret-token"));
+});
+
+test("oversized bodies (streaming, pre-parsed req.body, and Content-Length) return 413 cleanly", async () => {
+  let geminiCalls = 0;
+  const fetchImpl: typeof fetch = async () => {
+    geminiCalls++;
+    return geminiOk();
+  };
+  const env = { GEMINI_API_KEY_1: "k1" };
+
+  // 1. Streaming body over 2048 bytes
+  const bigRaw = JSON.stringify({ goal: "Valid goal", pad: "a".repeat(2100) });
+  const streamCase = makeMockReqRes(bigRaw);
+  await run(streamCase.req, streamCase.res, { env, fetchImpl, rateLimitStore: new Map() });
+  assert.equal(streamCase.getStatus(), 413);
+  assert.equal(streamCase.getBody(), "");
+
+  // 2. Pre-parsed object req.body over 2048 bytes (Vercel Node serverless behavior)
+  const preObjCase = makeMockReqRes("");
+  preObjCase.req.body = { goal: "Valid goal", extra: "b".repeat(2100) };
+  await run(preObjCase.req, preObjCase.res, { env, fetchImpl, rateLimitStore: new Map() });
+  assert.equal(preObjCase.getStatus(), 413);
+
+  // 3. Pre-populated string req.body over 2048 bytes
+  const preStrCase = makeMockReqRes("");
+  preStrCase.req.body = bigRaw;
+  await run(preStrCase.req, preStrCase.res, { env, fetchImpl, rateLimitStore: new Map() });
+  assert.equal(preStrCase.getStatus(), 413);
+
+  // 4. Declared Content-Length over limit
+  const clCase = makeMockReqRes({ goal: "Valid goal" });
+  clCase.req.headers["content-length"] = "5000";
+  await run(clCase.req, clCase.res, { env, fetchImpl, rateLimitStore: new Map() });
+  assert.equal(clCase.getStatus(), 413);
+
+  assert.equal(geminiCalls, 0);
+});
+
+test("stalled body stream times out with 408 and malformed requests return 400 with empty body", async () => {
+  const stalled = new Readable({ read() {} }) as unknown as IncomingMessage;
+  stalled.method = "POST";
+  stalled.headers = { "content-type": "application/json" };
+  const timeoutRes = makeMockReqRes("").res;
+  let statusCode = 200;
+  Object.defineProperty(timeoutRes, "statusCode", {
+    get: () => statusCode,
+    set: (v: number) => {
+      statusCode = v;
+    },
+  });
+
+  await run(stalled, timeoutRes, {
+    env: { GEMINI_API_KEY_1: "k1" },
+    bodyTimeoutMs: 40,
+    rateLimitStore: new Map(),
+  });
+  assert.equal(statusCode, 408);
+
+  // Wrong method, content-type prefix attack, and non-object JSON payload
+  for (const [method, ct, body] of [
+    ["GET", "application/json", { goal: "hi" }],
+    ["POST", "application/json-evil", { goal: "hi" }],
+    ["POST", "application/json", ["not", "an", "object"]],
+  ] as const) {
+    const c = makeMockReqRes(body, method, ct);
+    await run(c.req, c.res, { env: { GEMINI_API_KEY_1: "k1" }, rateLimitStore: new Map() });
+    assert.equal(c.getStatus(), 400);
+    assert.equal(c.getBody(), "");
+  }
+});
+
+test("API module has no .ts cross-directory imports and runs compiled without src/", async () => {
+  const apiSrc = readFileSync("api/run.ts", "utf8");
+  assert.ok(
+    !/from\s+["'][^"']*\.tsx?["']/.test(apiSrc),
+    "api/run.ts must not import .ts/.tsx specifiers that break compiled Vercel ESM runtime",
+  );
+  assert.ok(
+    !/from\s+["']\.\.\/src\//.test(apiSrc),
+    "api/run.ts must not import outside api/ across unbundled serverless boundaries",
+  );
+
+  const stageRoot = mkdtempSync(join(tmpdir(), "touchgrass-vercel-sim-"));
+  try {
+    const apiDir = join(stageRoot, "api");
+    mkdirSync(apiDir, { recursive: true });
+    writeFileSync(
+      join(stageRoot, "package.json"),
+      JSON.stringify({ type: "module" }),
+    );
+    copyFileSync("api/_content.mjs", join(apiDir, "_content.mjs"));
+
+    const compiled = ts.transpileModule(apiSrc, {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+      },
+    });
+    const runJsPath = join(apiDir, "run.js");
+    writeFileSync(runJsPath, compiled.outputText);
+
+    const mod = (await import(pathToFileURL(runJsPath).href)) as {
+      default: typeof run;
+    };
+    const { req, res, getStatus, getBody } = makeMockReqRes({
+      goal: "Verify Vercel ESM resolution",
+    });
+    await mod.default(req, res, {
+      env: { GEMINI_API_KEY_1: "k1" },
+      rateLimitStore: new Map(),
+      fetchImpl: async () => geminiOk(),
+    });
+    assert.equal(getStatus(), 200);
+    assert.ok(valid(JSON.parse(getBody())));
+  } finally {
+    rmSync(stageRoot, { recursive: true, force: true });
+  }
 });

@@ -21,7 +21,9 @@ Run `npm test` for deterministic physics and content tests. Run `npm run build` 
 
 ## Optional personalisation
 
-Set `GEMINI_API_KEY_1` (and optional failover keys `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, or `GEMINI_API_KEY`) in an untracked `.env.local` file and restart Vite. The optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Never prefix any key with `VITE_`. For deployment use a host that runs the Node function in `api/run.ts` alongside the Vite build, such as Vercel. Set the keys in the hosting environment and configure host request limits before sharing publicly.
+Set `GEMINI_API_KEY_1` (and optional failover keys `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, or `GEMINI_API_KEY`) in an untracked `.env.local` file and restart Vite. The optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Never prefix any key with `VITE_`. For deployment use a host that runs the Node function in `api/run.ts` alongside the Vite build, such as Vercel. Set the keys in the hosting environment before sharing publicly.
+
+For distributed rate limiting across Vercel serverless instances, configure an Upstash Redis REST integration and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or Vercel Redis aliases `KV_REST_API_URL` and `KV_REST_API_TOKEN`), plus optional `RATE_LIMIT_MAX` (default `10`), `RATE_LIMIT_WINDOW_SEC` (default `60`), and `RATE_LIMIT_SALT`. Without external Redis env vars, `api/run.ts` falls back to a per-instance in-memory limiter (which only protects warm single instances, not cross-instance traffic).
 
 One POST to `/api/run` sends the goal for copy generation. The game uses the sample if the keys are absent, the response is invalid, the request times out, or the player launches before the response arrives. The recap identifies which content was used. The offline edition and Play sample skip the request entirely.
 
